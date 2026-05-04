@@ -1,7 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash(dir D:codeapp37-shade *)"
+      "Bash(dir D:codeapp37-shade *)",
+      "Bash(Get-ChildItem *)",
+      "Bash(npm run *)",
+      "Bash(kill %1)"
     ]
   }
 }
