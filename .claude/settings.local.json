@@ -4,7 +4,11 @@
       "Bash(dir D:codeapp37-shade *)",
       "Bash(Get-ChildItem *)",
       "Bash(npm run *)",
-      "Bash(kill %1)"
+      "Bash(kill %1)",
+      "Bash(npm install *)",
+      "Bash(.\\\\build-android.ps1 *)",
+      "Bash(New-Item *)",
+      "PowerShell(mkdir *)"
     ]
   }
 }

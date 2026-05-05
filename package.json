@@ -6,14 +6,20 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vue-tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cap:sync": "npx cap sync android"
   },
   "dependencies": {
+    "@capacitor-community/media": "^9.1.0",
+    "@capacitor-community/sqlite": "^8.1.0",
     "@capacitor/android": "^8.3.1",
     "@capacitor/core": "^8.3.1",
+    "@capacitor/filesystem": "^8.1.2",
     "@tailwindcss/vite": "^4.2.4",
+    "pinia": "^3.0.4",
     "tailwindcss": "^4.2.4",
-    "vue": "^3.5.32"
+    "vue": "^3.5.32",
+    "vue-router": "^5.0.6"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.3.1",
