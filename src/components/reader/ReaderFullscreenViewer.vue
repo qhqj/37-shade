@@ -4,8 +4,15 @@ import { useReaderStore } from '../../stores/useReaderStore'
 import { getMediaSaveService } from '../../services/media/mediaSaveService'
 import { useToastStore } from '../../stores/useToastStore'
 
-defineProps<{
+const props = defineProps<{
   imageUrl?: string
+  pageNumber: number
+  totalPages: number
+}>()
+
+const emit = defineEmits<{
+  close: []
+  goToPage: [page: number]
 }>()
 
 const reader = useReaderStore()
@@ -19,10 +26,10 @@ function handleClick(event: MouseEvent) {
   const x = event.clientX - rect.left
   const w = rect.width
 
-  if (x < w * 0.3) {
-    reader.prevPage()
-  } else if (x > w * 0.7) {
-    reader.nextPage()
+  if (x < w * 0.3 && props.pageNumber > 1) {
+    emit('goToPage', props.pageNumber - 1)
+  } else if (x > w * 0.7 && props.pageNumber < props.totalPages) {
+    emit('goToPage', props.pageNumber + 1)
   } else {
     reader.toggleFullscreenToolbar()
   }
@@ -61,13 +68,11 @@ function handleCancelSave() {
 
 function handleKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
-    reader.exitFullscreen()
-  } else if (e.key === 'ArrowLeft') {
-    if (reader.direction === 'ltr') reader.prevPage()
-    else reader.nextPage()
-  } else if (e.key === 'ArrowRight') {
-    if (reader.direction === 'ltr') reader.nextPage()
-    else reader.prevPage()
+    emit('close')
+  } else if (e.key === 'ArrowLeft' && props.pageNumber > 1) {
+    emit('goToPage', props.pageNumber - 1)
+  } else if (e.key === 'ArrowRight' && props.pageNumber < props.totalPages) {
+    emit('goToPage', props.pageNumber + 1)
   }
 }
 
@@ -116,13 +121,13 @@ onUnmounted(() => {
       >
         <button
           class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-          @click="reader.exitFullscreen()"
+          @click="emit('close')"
         >
           &larr;
         </button>
 
         <span class="text-xs font-medium text-white/80">
-          {{ reader.currentPage }} / {{ reader.totalPages }}
+          {{ pageNumber }} / {{ totalPages }}
         </span>
 
         <div class="flex items-center gap-2">

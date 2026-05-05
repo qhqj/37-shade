@@ -3,13 +3,14 @@
 #
 # Usage:
 #   .\build-android.ps1
-#   .\build-android.ps1 -Release
-#   .\build-android.ps1 -Release -VersionName 1.2.3
+#   .\build-android.ps1 -VersionName 1.2.3
+#   .\build-android.ps1 -Debug
 #   .\build-android.ps1 -Proxy "127.0.0.1:7897"
 #   .\build-android.ps1 -SkipAssets
 #   .\build-android.ps1 -NoBump
 param(
   [switch]$Release,
+  [switch]$Debug,
   [string]$Proxy = "",
   [switch]$SkipAssets,
   [switch]$NoBump,
@@ -26,10 +27,11 @@ $AppName = "37 Shade"
 $ArtifactName = "37-shade"
 $DefaultReleaseNote = "修复了已知问题"
 $SigningAlias = "37-shade"
+$IsReleaseBuild = -not $Debug
 if ($env:SHADE_KEYSTORE_PASSWORD) {
   $SigningStorePassword = $env:SHADE_KEYSTORE_PASSWORD
 } else {
-  $SigningStorePassword = "37-shade-release"
+  $SigningStorePassword = "Thirty-seven"
 }
 if ($env:SHADE_KEY_PASSWORD) {
   $SigningKeyPassword = $env:SHADE_KEY_PASSWORD
@@ -146,7 +148,7 @@ function Ensure-AndroidLocalProperties {
 }
 
 function Ensure-ReleaseSigning {
-  if (-not $Release) { return }
+  if (-not $IsReleaseBuild) { return }
 
   $gradleFile = "android\app\build.gradle"
   if (-not (Test-Path $gradleFile)) {
@@ -324,7 +326,7 @@ function Write-ReleaseNote {
 
   New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
   $notePath = Join-Path $OutputDir "changelog.md"
-  if ($Release) { $mode = "release" } else { $mode = "debug" }
+  if ($IsReleaseBuild) { $mode = "release" } else { $mode = "debug" }
   $body = @"
 # Android $mode 更新日志
 
@@ -426,7 +428,7 @@ if ($Proxy) {
 
 Push-Location android
 try {
-  if ($Release) {
+  if ($IsReleaseBuild) {
     Write-Host "   模式: Release（自动签名）"
     Invoke-Step ".\gradlew.bat" @("assembleRelease")
   } else {
@@ -437,7 +439,7 @@ try {
   Pop-Location
 }
 
-if ($Release) { $buildDir = "android\app\build\outputs\apk\release" } else { $buildDir = "android\app\build\outputs\apk\debug" }
+if ($IsReleaseBuild) { $buildDir = "android\app\build\outputs\apk\release" } else { $buildDir = "android\app\build\outputs\apk\debug" }
 $apk = Get-ChildItem -Path $buildDir -Filter "*.apk" -ErrorAction SilentlyContinue |
   Sort-Object LastWriteTime -Descending |
   Select-Object -First 1
@@ -447,7 +449,7 @@ if (-not $apk) {
   exit 1
 }
 
-if ($Release) { $modeName = "release" } else { $modeName = "debug" }
+if ($IsReleaseBuild) { $modeName = "release" } else { $modeName = "debug" }
 $artifactApk = Join-Path $buildDir "$ArtifactName-v$($versionInfo.VersionName)-$($versionInfo.VersionCode)-$modeName.apk"
 Copy-Item -LiteralPath $apk.FullName -Destination $artifactApk -Force
 $notePath = Write-ReleaseNote -OutputDir $buildDir -Note $releaseNote -VersionInfo $versionInfo

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useReaderStore } from '../stores/useReaderStore'
 import { useLibraryStore } from '../stores/useLibraryStore'
@@ -15,6 +15,8 @@ import ReaderBottomBar from '../components/reader/ReaderBottomBar.vue'
 import ReaderPageImage from '../components/reader/ReaderPageImage.vue'
 import ReaderFullscreenViewer from '../components/reader/ReaderFullscreenViewer.vue'
 
+type PageStatus = 'unloaded' | 'loading' | 'loaded' | 'error'
+
 const route = useRoute()
 const router = useRouter()
 const reader = useReaderStore()
@@ -27,34 +29,58 @@ const nekosReader = ref<NekosReader | null>(null)
 const passwordUnlocked = ref(false)
 const showPasswordDialog = ref(false)
 const passwordInput = ref('')
-const pageCache = ref<Record<number, string>>({})
+const pageUrls = ref<Record<number, string>>({})
+const pageStatuses = ref<Record<number, PageStatus>>({})
+const pageAspects = ref<Record<number, number>>({})
 const isRealFile = ref(false)
 const loadingPage = ref(false)
+const fullscreenPage = ref<number | null>(null)
+const readerViewport = ref<HTMLElement | null>(null)
 
 const totalPages = computed(() => reader.totalPages)
-const currentImageUrl = computed(() => pageCache.value[reader.currentPage] || '')
-
-const scrollBuffer = 5
-const pages = computed(() => {
-  if (reader.mode === 'vertical-scroll') {
-    if (isRealFile.value) {
-      const max = Math.min(reader.currentPage + scrollBuffer, totalPages.value)
-      const arr: number[] = []
-      for (let i = 1; i <= max; i++) arr.push(i)
-      return arr
-    }
-    const arr: number[] = []
-    for (let i = 1; i <= totalPages.value; i++) arr.push(i)
-    return arr
-  }
-  return [reader.currentPage]
+const currentImageUrl = computed(() => pageUrls.value[reader.currentPage] || '')
+const fullscreenImageUrl = computed(() => {
+  const page = fullscreenPage.value ?? reader.currentPage
+  return pageUrls.value[page] || ''
 })
 
+const pages = computed(() => {
+  const arr: number[] = []
+  for (let i = 1; i <= totalPages.value; i++) arr.push(i)
+  return arr
+})
+
+const LOAD_BEFORE = 2
+const LOAD_AFTER = 3
+const RELEASE_BEFORE = 5
+const RELEASE_AFTER = 6
+const MAX_ACTIVE_LOADS = 2
+let pageObserver: IntersectionObserver | null = null
+let activeLoads = 0
+const loadingSet = new Set<number>()
+const loadQueue: number[] = []
+const pageElements = new Map<number, HTMLElement>()
+let observerRafId: number | null = null
+let pendingPrimaryPage: number | null = null
+let lastVisiblePage = 0
+let initialScrollDone = false
+
 function resetReader() {
-  for (const url of Object.values(pageCache.value)) {
-    URL.revokeObjectURL(url)
+  releaseAllPages()
+  pageObserver?.disconnect()
+  pageObserver = null
+  pageElements.clear()
+  loadQueue.length = 0
+  loadingSet.clear()
+  activeLoads = 0
+  if (observerRafId !== null) {
+    cancelAnimationFrame(observerRafId)
+    observerRafId = null
   }
-  pageCache.value = {}
+  pendingPrimaryPage = null
+  lastVisiblePage = 0
+  initialScrollDone = false
+  pageAspects.value = {}
   if (nekosReader.value) {
     nekosReader.value.close()
     nekosReader.value = null
@@ -63,6 +89,7 @@ function resetReader() {
   showPasswordDialog.value = false
   passwordInput.value = ''
   isRealFile.value = false
+  fullscreenPage.value = null
   initialLoadDone = false
 }
 
@@ -73,52 +100,177 @@ watch(fileId, (newId, oldId) => {
   }
 })
 
-async function loadPage(pageNum: number): Promise<void> {
+async function loadPageNow(pageNum: number): Promise<void> {
   if (!nekosReader.value || !nekosReader.value.isOpen) return
-  if (pageCache.value[pageNum]) return
+  if (pageNum < 1 || pageNum > totalPages.value) return
+  if (pageUrls.value[pageNum] || loadingSet.has(pageNum)) return
 
   try {
     loadingPage.value = true
+    loadingSet.add(pageNum)
+    pageStatuses.value = { ...pageStatuses.value, [pageNum]: 'loading' }
     const blob = await nekosReader.value.readPage(pageNum - 1) // 0-indexed
+
+    if (!pageAspects.value[pageNum] && typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(blob)
+        if (bitmap.width > 0 && bitmap.height > 0) {
+          pageAspects.value = {
+            ...pageAspects.value,
+            [pageNum]: bitmap.width / bitmap.height,
+          }
+        }
+        bitmap.close()
+      } catch {
+        // fall back to <img onload> measurement on the element
+      }
+    }
+
     const url = URL.createObjectURL(blob)
-    pageCache.value[pageNum] = url
+    pageUrls.value = { ...pageUrls.value, [pageNum]: url }
+    pageStatuses.value = { ...pageStatuses.value, [pageNum]: 'loaded' }
   } catch (e) {
+    pageStatuses.value = { ...pageStatuses.value, [pageNum]: 'error' }
     const msg = e instanceof NekosError ? e.message : '页面加载失败'
     toast.show(msg, 'error')
   } finally {
+    loadingSet.delete(pageNum)
     loadingPage.value = false
-  }
-}
-
-function cleanupPageCache() {
-  const keep = new Set([
-    reader.currentPage - 1,
-    reader.currentPage,
-    reader.currentPage + 1,
-  ])
-  for (const key of Object.keys(pageCache.value)) {
-    const page = parseInt(key, 10)
-    if (!keep.has(page)) {
-      URL.revokeObjectURL(pageCache.value[page])
-      delete pageCache.value[page]
+    if (!reader.isFullscreen) {
+      releaseFarPages(reader.currentPage)
     }
   }
 }
 
-async function ensurePagesLoaded() {
-  const toLoad = [
-    reader.currentPage,
-    reader.currentPage - 1,
-    reader.currentPage + 1,
-  ]
-  if (reader.mode === 'vertical-scroll') {
-    for (let i = reader.currentPage; i <= Math.min(reader.currentPage + scrollBuffer, totalPages.value); i++) {
-      toLoad.push(i)
+function queueLoadPage(pageNum: number) {
+  if (pageNum < 1 || pageNum > totalPages.value) return
+  if (pageUrls.value[pageNum] || loadingSet.has(pageNum)) return
+  if (!loadQueue.includes(pageNum)) {
+    loadQueue.push(pageNum)
+  }
+  void drainLoadQueue()
+}
+
+async function drainLoadQueue() {
+  while (activeLoads < MAX_ACTIVE_LOADS && loadQueue.length > 0) {
+    const page = loadQueue.shift()
+    if (!page) return
+    if (pageUrls.value[page] || loadingSet.has(page)) continue
+    activeLoads += 1
+    void loadPageNow(page).finally(() => {
+      activeLoads -= 1
+      void drainLoadQueue()
+    })
+  }
+}
+
+function releasePage(pageNum: number) {
+  const url = pageUrls.value[pageNum]
+  if (!url) return
+  URL.revokeObjectURL(url)
+  const nextUrls = { ...pageUrls.value }
+  delete nextUrls[pageNum]
+  pageUrls.value = nextUrls
+  pageStatuses.value = { ...pageStatuses.value, [pageNum]: 'unloaded' }
+}
+
+function releaseAllPages() {
+  for (const url of Object.values(pageUrls.value)) {
+    URL.revokeObjectURL(url)
+  }
+  pageUrls.value = {}
+  pageStatuses.value = {}
+}
+
+function releaseFarPages(centerPage: number) {
+  const keepStart = Math.max(1, centerPage - RELEASE_BEFORE)
+  const keepEnd = Math.min(totalPages.value, centerPage + RELEASE_AFTER)
+  const fullscreenKeep = fullscreenPage.value
+  for (const key of Object.keys(pageUrls.value)) {
+    const page = Number(key)
+    if (page === fullscreenKeep) continue
+    if (page < keepStart || page > keepEnd) {
+      releasePage(page)
     }
   }
-  const unique = [...new Set(toLoad.filter((p) => p >= 1 && p <= totalPages.value))]
-  await Promise.all(unique.map((p) => loadPage(p)))
-  cleanupPageCache()
+}
+
+function ensurePagesAround(centerPage: number) {
+  const start = Math.max(1, centerPage - LOAD_BEFORE)
+  const end = Math.min(totalPages.value, centerPage + LOAD_AFTER)
+  for (let page = start; page <= end; page++) {
+    queueLoadPage(page)
+  }
+  releaseFarPages(centerPage)
+}
+
+function onPageMeasured(page: number, width: number, height: number) {
+  if (width <= 0 || height <= 0) return
+  const ratio = width / height
+  if (pageAspects.value[page] === ratio) return
+  pageAspects.value = { ...pageAspects.value, [page]: ratio }
+}
+
+function getPageFromElement(el: Element): number {
+  const value = (el as HTMLElement).dataset.pageNumber
+  return Number(value) || 0
+}
+
+function flushObserverUpdate() {
+  observerRafId = null
+  const page = pendingPrimaryPage
+  pendingPrimaryPage = null
+  if (!page) return
+  ensurePagesAround(page)
+  if (page === lastVisiblePage) return
+  lastVisiblePage = page
+  if (page !== reader.currentPage) {
+    reader.goToPage(page)
+  }
+}
+
+function setupPageObserver() {
+  pageObserver?.disconnect()
+  pageObserver = new IntersectionObserver(
+    (entries) => {
+      let primary: { page: number; top: number } | null = null
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const page = getPageFromElement(entry.target)
+        if (!page) continue
+        const top = entry.boundingClientRect.top
+        if (!primary || Math.abs(top) < Math.abs(primary.top)) {
+          primary = { page, top }
+        }
+      }
+      if (!primary) return
+      pendingPrimaryPage = primary.page
+      if (observerRafId !== null) return
+      observerRafId = requestAnimationFrame(flushObserverUpdate)
+    },
+    {
+      root: readerViewport.value,
+      rootMargin: '800px 0px',
+      threshold: 0.01,
+    },
+  )
+
+  for (const el of pageElements.values()) {
+    pageObserver.observe(el)
+  }
+}
+
+function registerPageElement(page: number, el: HTMLElement) {
+  pageElements.set(page, el)
+  pageObserver?.observe(el)
+}
+
+function unregisterPageElement(page: number) {
+  const el = pageElements.get(page)
+  if (el) {
+    pageObserver?.unobserve(el)
+  }
+  pageElements.delete(page)
 }
 
 let initialLoadDone = false
@@ -132,7 +284,7 @@ watch(
     if (loadingGuard) return
     loadingGuard = true
     try {
-      await ensurePagesLoaded()
+      ensurePagesAround(reader.currentPage)
     } finally {
       loadingGuard = false
     }
@@ -185,10 +337,18 @@ async function handlePasswordConfirm() {
     nekosReader.value = nr
 
     await reader.setRealFileInfo(nr.manifest.pageCount)
+    reader.setMode('vertical-scroll')
     passwordUnlocked.value = true
     showPasswordDialog.value = false
 
-    await ensurePagesLoaded()
+    await nextTick()
+    setupPageObserver()
+    ensurePagesAround(reader.currentPage)
+    if (!initialScrollDone) {
+      pageElements.get(reader.currentPage)?.scrollIntoView({ block: 'start' })
+      initialScrollDone = true
+    }
+    lastVisiblePage = reader.currentPage
     initialLoadDone = true
   } catch (e) {
     if (e instanceof NekosError) {
@@ -223,6 +383,7 @@ async function tryOpenRealFile() {
 
   showPasswordDialog.value = true
   await reader.openFile(fileId.value)
+  reader.setMode('vertical-scroll')
 }
 
 onMounted(async () => {
@@ -236,10 +397,13 @@ onUnmounted(() => {
   if (reader.isFullscreen) {
     reader.exitFullscreen()
   }
-  for (const url of Object.values(pageCache.value)) {
-    URL.revokeObjectURL(url)
+  pageObserver?.disconnect()
+  pageObserver = null
+  if (observerRafId !== null) {
+    cancelAnimationFrame(observerRafId)
+    observerRafId = null
   }
-  pageCache.value = {}
+  releaseAllPages()
   if (nekosReader.value) {
     nekosReader.value.close()
     nekosReader.value = null
@@ -262,8 +426,29 @@ function handlePageClick(event: MouseEvent) {
   }
 }
 
-function onImageClick() {
+async function onImageClick() {
+  fullscreenPage.value = reader.currentPage
+  if (!pageUrls.value[reader.currentPage]) {
+    await loadPageNow(reader.currentPage)
+  }
   reader.enterFullscreen()
+}
+
+async function onPageImageClick(page: number) {
+  fullscreenPage.value = page
+  if (!pageUrls.value[page]) {
+    await loadPageNow(page)
+  }
+  reader.enterFullscreen()
+}
+
+async function showFullscreenPage(page: number) {
+  fullscreenPage.value = page
+  if (!pageUrls.value[page]) {
+    await loadPageNow(page)
+  }
+  reader.goToPage(page)
+  ensurePagesAround(page)
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -278,6 +463,11 @@ function handleKeydown(e: KeyboardEvent) {
     e.preventDefault()
     reader.toggleToolbar()
   }
+}
+
+function closeFullscreen() {
+  fullscreenPage.value = null
+  reader.exitFullscreen()
 }
 </script>
 
@@ -327,6 +517,7 @@ function handleKeydown(e: KeyboardEvent) {
     </Transition>
 
     <main
+      ref="readerViewport"
       class="reader-viewport h-full overflow-y-auto overflow-x-hidden px-0 pt-14 pb-16"
       @click="handlePageClick"
     >
@@ -341,8 +532,13 @@ function handleKeydown(e: KeyboardEvent) {
           :key="p"
           :page-number="p"
           :is-active="p === reader.currentPage"
-          :image-url="pageCache[p] || undefined"
-          @click="onImageClick"
+          :image-url="pageUrls[p] || undefined"
+          :status="pageStatuses[p] || 'unloaded'"
+          :aspect-ratio="pageAspects[p]"
+          @mounted="registerPageElement"
+          @unmounted="unregisterPageElement"
+          @measured="onPageMeasured"
+          @click="onPageImageClick(p)"
         />
       </TransitionGroup>
 
@@ -352,6 +548,9 @@ function handleKeydown(e: KeyboardEvent) {
           :page-number="reader.currentPage"
           :is-active="true"
           :image-url="currentImageUrl || undefined"
+          :status="pageStatuses[reader.currentPage] || 'unloaded'"
+          :aspect-ratio="pageAspects[reader.currentPage]"
+          @measured="onPageMeasured"
           @click="onImageClick"
         />
       </Transition>
@@ -361,7 +560,11 @@ function handleKeydown(e: KeyboardEvent) {
 
     <ReaderFullscreenViewer
       v-if="reader.isFullscreen"
-      :image-url="currentImageUrl || undefined"
+      :image-url="fullscreenImageUrl || undefined"
+      :page-number="fullscreenPage ?? reader.currentPage"
+      :total-pages="reader.totalPages"
+      @close="closeFullscreen"
+      @go-to-page="showFullscreenPage"
     />
   </div>
 </template>

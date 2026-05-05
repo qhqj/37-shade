@@ -24,58 +24,14 @@ async function copyEmail() {
   <div class="settings-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6">
     <header class="settings-header mb-6">
       <h1 class="settings-title text-2xl font-bold text-[var(--shade-text)]">
-        阅读偏好
+        设置
       </h1>
       <p class="settings-subtitle mt-1 text-sm text-[var(--shade-muted)]">
-        调整阅读和保存习惯
+        管理应用偏好和说明
       </p>
     </header>
 
     <section class="settings-section flex flex-col gap-4">
-      <div class="settings-group w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 p-5 shadow-[var(--shade-shadow-soft)]">
-        <h2 class="settings-group-title mb-3 text-sm font-semibold text-[var(--shade-text)]">
-          阅读
-        </h2>
-        <div class="settings-item flex items-center justify-between py-2.5">
-          <span class="settings-item-label text-sm text-[var(--shade-text)]">阅读方式</span>
-          <select
-            :value="settings.defaultMode"
-            class="rounded-xl border border-[var(--shade-border)] bg-[var(--shade-surface-2)] px-3 py-1.5 text-sm text-[var(--shade-text)]"
-            @change="settings.setDefaultMode(($event.target as HTMLSelectElement).value as any)"
-          >
-            <option value="vertical-scroll">连续滚动</option>
-            <option value="single-page">单页</option>
-          </select>
-        </div>
-
-        <div class="settings-item flex items-center justify-between border-t border-[var(--shade-border)] py-2.5">
-          <span class="settings-item-label text-sm text-[var(--shade-text)]">阅读方向</span>
-          <select
-            :value="settings.defaultDirection"
-            class="rounded-xl border border-[var(--shade-border)] bg-[var(--shade-surface-2)] px-3 py-1.5 text-sm text-[var(--shade-text)]"
-            @change="settings.setDefaultDirection(($event.target as HTMLSelectElement).value as any)"
-          >
-            <option value="ltr">从左到右</option>
-            <option value="rtl">从右到左</option>
-          </select>
-        </div>
-
-        <div class="settings-item flex items-center justify-between border-t border-[var(--shade-border)] py-2.5">
-          <span class="settings-item-label text-sm text-[var(--shade-text)]">提前准备页数</span>
-          <div class="flex items-center gap-3">
-            <input
-              type="range"
-              min="1"
-              max="10"
-              :value="settings.preloadPages"
-              class="w-24 accent-[var(--shade-accent)]"
-              @input="settings.setPreloadPages(Number(($event.target as HTMLInputElement).value))"
-            />
-            <span class="w-6 text-center text-sm text-[var(--shade-muted)]">{{ settings.preloadPages }}</span>
-          </div>
-        </div>
-      </div>
-
       <div class="settings-group w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 p-5 shadow-[var(--shade-shadow-soft)]">
         <h2 class="settings-group-title mb-3 text-sm font-semibold text-[var(--shade-text)]">
           存储

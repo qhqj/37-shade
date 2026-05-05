@@ -2,17 +2,21 @@
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLibraryStore } from '../stores/useLibraryStore'
+import { useToastStore } from '../stores/useToastStore'
 import { formatBytes } from '../utils/formatBytes'
+import { shareNekosFile } from '../services/share/nekosShareService'
 import InfoCard from '../components/common/InfoCard.vue'
 
 const route = useRoute()
 const router = useRouter()
 const library = useLibraryStore()
+const toast = useToastStore()
 
 const fileId = computed(() => route.params.id as string)
 const file = computed(() => library.getFileById(fileId.value))
 const isRealFile = computed(() => !!(file.value && file.value.filePath))
 const showTechInfo = ref(false)
+const sharing = ref(false)
 
 function startReading() {
   router.push(`/reader/${fileId.value}`)
@@ -24,6 +28,40 @@ function goBack() {
 
 function toggleTechInfo() {
   showTechInfo.value = !showTechInfo.value
+}
+
+function buildShareFilename(title: string, fallback: string): string {
+  const sanitized = title.replace(/[\\/:*?"<>|]+/g, '_').trim()
+  const base = sanitized || fallback || 'nekos'
+  return base.endsWith('.nekos') ? base : `${base}.nekos`
+}
+
+async function handleShare() {
+  if (sharing.value) return
+  const item = file.value
+  if (!item) return
+  if (!item.filePath && !item.blobId) {
+    toast.show('无法读取这个图册', 'error')
+    return
+  }
+
+  sharing.value = true
+  try {
+    const result = await shareNekosFile({
+      id: item.id,
+      title: item.title,
+      filename: buildShareFilename(item.title, item.name),
+      filePath: item.filePath,
+      blobId: item.blobId,
+      sourceType: item.sourceType,
+    })
+    toast.show(result.message, result.success ? 'success' : 'error')
+  } catch (e) {
+    console.error('[FileDetail] Share failed:', e)
+    toast.show('分享失败，请稍后重试', 'error')
+  } finally {
+    sharing.value = false
+  }
 }
 </script>
 
@@ -109,7 +147,14 @@ function toggleTechInfo() {
         开始阅读
       </button>
       <button
-        class="file-detail-back-btn flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border-strong)] bg-white px-5 py-3 text-sm font-medium text-[var(--shade-accent-strong)] transition-colors hover:bg-[var(--shade-accent-soft)]"
+        class="file-detail-share mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border-strong)] bg-white px-5 py-3 text-sm font-medium text-[var(--shade-accent-strong)] transition-colors hover:bg-[var(--shade-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
+        :disabled="sharing"
+        @click="handleShare"
+      >
+        {{ sharing ? '正在分享…' : '分享图册' }}
+      </button>
+      <button
+        class="file-detail-back-btn flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border)] bg-white/70 px-5 py-3 text-sm font-medium text-[var(--shade-muted)] transition-colors hover:text-[var(--shade-accent-strong)]"
         @click="goBack"
       >
         返回

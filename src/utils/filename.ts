@@ -1,5 +1,5 @@
 export function sanitizeFilename(name: string): string {
-  return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim() || 'shade-book'
+  return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim() || 'nekos-book'
 }
 
 function shortId(): string {
