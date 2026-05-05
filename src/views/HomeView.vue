@@ -24,28 +24,26 @@ function openFile(fileId: string) {
 </script>
 
 <template>
-  <div class="home-page w-full min-h-full overflow-x-hidden px-4 pt-8 pb-6">
+  <div class="home-page w-full min-h-full overflow-x-hidden px-4 pt-8 pb-6 md:px-6 lg:px-8">
     <header class="home-header mb-7">
-      <div class="home-badge mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--shade-border)] bg-white/80 px-3 py-1 text-xs text-[var(--shade-accent-strong)] shadow-[var(--shade-shadow-soft)]">
-        <span class="home-badge-dot h-1.5 w-1.5 rounded-full bg-[var(--shade-accent)]" />
-        私密图册阅读器
-      </div>
       <h1 class="home-title text-3xl font-bold text-[var(--shade-text)]">
         37 Shade
       </h1>
       <p class="home-subtitle mt-2 text-sm leading-relaxed text-[var(--shade-muted)]">
-        用访问码保存和阅读你的图片图册
+        用访问码保存和分享你的图册
       </p>
     </header>
 
-    <section class="home-actions flex flex-col gap-3">
+    <section class="home-actions flex flex-col gap-3 md:flex-row">
       <FeatureActionCard
+        class="md:flex-1"
         title="打开图册"
         description="选择已有图册，输入访问码后阅读"
         variant="primary"
         @click="router.push('/read')"
       />
       <FeatureActionCard
+        class="md:flex-1"
         title="制作图册"
         description="选择图片，制作一个私密图册"
         @click="router.push('/publish')"
@@ -66,7 +64,7 @@ function openFile(fileId: string) {
         </button>
       </div>
 
-      <div v-if="recentFiles.length > 0" class="home-recent-list flex flex-col gap-2">
+      <div v-if="recentFiles.length > 0" class="home-recent-list flex flex-col gap-2 md:grid md:grid-cols-2 lg:grid-cols-3">
         <NekosFileCard
           v-for="file in recentFiles"
           :key="file.id"

@@ -66,7 +66,7 @@ async function handleShare() {
 </script>
 
 <template>
-  <div class="file-detail-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6">
+  <div class="file-detail-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6 md:px-6 lg:px-8">
     <header class="file-detail-header mb-6 flex items-center gap-3">
       <button
         class="file-detail-back flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--shade-border)] bg-white text-sm text-[var(--shade-muted)] transition-colors hover:text-[var(--shade-accent-strong)]"
@@ -140,25 +140,27 @@ async function handleShare() {
         </div>
       </div>
 
-      <button
-        class="file-detail-start mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--shade-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all active:scale-[0.98] hover:bg-[var(--shade-accent-strong)]"
-        @click="startReading"
-      >
-        开始阅读
-      </button>
-      <button
-        class="file-detail-share mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border-strong)] bg-white px-5 py-3 text-sm font-medium text-[var(--shade-accent-strong)] transition-colors hover:bg-[var(--shade-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
-        :disabled="sharing"
-        @click="handleShare"
-      >
-        {{ sharing ? '正在分享…' : '分享图册' }}
-      </button>
-      <button
-        class="file-detail-back-btn flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border)] bg-white/70 px-5 py-3 text-sm font-medium text-[var(--shade-muted)] transition-colors hover:text-[var(--shade-accent-strong)]"
-        @click="goBack"
-      >
-        返回
-      </button>
+      <div class="file-detail-actions mx-auto flex w-full max-w-md flex-col gap-3 md:flex-row">
+        <button
+          class="file-detail-start flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--shade-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all active:scale-[0.98] hover:bg-[var(--shade-accent-strong)]"
+          @click="startReading"
+        >
+          开始阅读
+        </button>
+        <button
+          class="file-detail-share flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border-strong)] bg-white px-5 py-3 text-sm font-medium text-[var(--shade-accent-strong)] transition-colors hover:bg-[var(--shade-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="sharing"
+          @click="handleShare"
+        >
+          {{ sharing ? '正在分享…' : '分享图册' }}
+        </button>
+        <button
+          class="file-detail-back-btn hidden items-center justify-center gap-2 rounded-2xl border border-[var(--shade-border)] bg-white/70 px-5 py-3 text-sm font-medium text-[var(--shade-muted)] transition-colors hover:text-[var(--shade-accent-strong)] md:flex md:flex-1"
+          @click="goBack"
+        >
+          返回
+        </button>
+      </div>
     </template>
   </div>
 </template>

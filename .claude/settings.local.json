@@ -8,7 +8,8 @@
       "Bash(npm install *)",
       "Bash(.\\\\build-android.ps1 *)",
       "Bash(New-Item *)",
-      "PowerShell(mkdir *)"
+      "PowerShell(mkdir *)",
+      "Bash(npx cap *)"
     ]
   }
 }

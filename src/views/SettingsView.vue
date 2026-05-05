@@ -21,7 +21,7 @@ async function copyEmail() {
 </script>
 
 <template>
-  <div class="settings-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6">
+  <div class="settings-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6 md:px-6 lg:px-8">
     <header class="settings-header mb-6">
       <h1 class="settings-title text-2xl font-bold text-[var(--shade-text)]">
         设置
@@ -31,8 +31,8 @@ async function copyEmail() {
       </p>
     </header>
 
-    <section class="settings-section flex flex-col gap-4">
-      <div class="settings-group w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 p-5 shadow-[var(--shade-shadow-soft)]">
+    <section class="settings-section flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div class="settings-group w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 p-5 shadow-[var(--shade-shadow-soft)] lg:flex-1">
         <h2 class="settings-group-title mb-3 text-sm font-semibold text-[var(--shade-text)]">
           存储
         </h2>
@@ -56,12 +56,18 @@ async function copyEmail() {
         </div>
       </div>
 
-      <div class="settings-group w-full min-w-0 rounded-3xl border border-[var(--shade-accent)]/30 bg-white/90 p-5 shadow-[var(--shade-shadow-soft)]">
+      <div class="settings-group w-full min-w-0 rounded-3xl border border-[var(--shade-accent)]/30 bg-white/90 p-5 shadow-[var(--shade-shadow-soft)] lg:flex-1">
         <h2 class="settings-group-title mb-2 text-sm font-semibold text-[var(--shade-text)]">
           关于
         </h2>
         <p class="settings-group-desc text-xs leading-relaxed text-[var(--shade-muted)]">
           37 Shade 会在本地处理图册内容。访问码用于打开图册，请妥善保存。
+        </p>
+        <p class="settings-group-desc text-xs leading-relaxed text-[var(--shade-muted)]">
+          37 Shade 不会将你的图册内容上传到任何服务器，也不会与第三方共享。
+        </p>
+        <p class="settings-group-desc text-xs leading-relaxed text-[var(--shade-muted)]">
+         37 Shade 也不会保存你的任何个人信息或使用数据。
         </p>
         <button
           class="settings-contact mt-4 flex w-full items-center justify-between rounded-2xl border border-[var(--shade-border)] bg-white px-4 py-3 text-left transition-colors hover:bg-[var(--shade-surface-2)]"

@@ -74,7 +74,7 @@ function goToPublish() {
 </script>
 
 <template>
-  <div class="library-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6">
+  <div class="library-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6 md:px-6 lg:px-8">
     <header class="library-header mb-6">
       <h1 class="library-title text-2xl font-bold text-[var(--shade-text)]">
         打开图册
@@ -84,7 +84,7 @@ function goToPublish() {
       </p>
     </header>
 
-    <div class="library-open-card mb-8 w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 p-5 shadow-[var(--shade-shadow-soft)]">
+    <div class="library-open-card mb-8 w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 p-5 shadow-[var(--shade-shadow-soft)] md:max-w-md">
       <h3 class="library-open-title mb-1 text-base font-semibold text-[var(--shade-text)]">
         选择图册
       </h3>
@@ -123,7 +123,7 @@ function goToPublish() {
       <h2 class="library-recent-title mb-3 text-sm font-semibold text-[var(--shade-text)]">
         最近阅读
       </h2>
-      <div class="library-recent-list flex flex-col gap-2">
+      <div class="library-recent-list flex flex-col gap-2 md:grid md:grid-cols-2 lg:grid-cols-3">
         <NekosFileCard
           v-for="file in library.files"
           :key="file.id"

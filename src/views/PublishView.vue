@@ -100,7 +100,7 @@ async function onGenerate() {
 </script>
 
 <template>
-  <div class="publish-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6">
+  <div class="publish-page w-full min-h-full overflow-x-hidden px-4 pt-5 pb-6 md:px-6 lg:px-8">
     <header class="publish-header mb-6">
       <h1 class="publish-title text-2xl font-bold text-[var(--shade-text)]">
         制作图册
@@ -110,7 +110,7 @@ async function onGenerate() {
       </p>
     </header>
 
-    <div class="publish-steps flex flex-col gap-3">
+    <div class="publish-steps mx-auto flex w-full max-w-2xl flex-col gap-3">
       <div class="publish-step w-full min-w-0 rounded-3xl border border-[var(--shade-border)] bg-white/90 px-5 py-4 shadow-[var(--shade-shadow-soft)]">
         <div class="publish-step-header mb-2 flex items-center gap-3">
           <span class="publish-step-number flex h-6 w-6 items-center justify-center rounded-full bg-[var(--shade-accent)] text-xs font-semibold text-white">1</span>
@@ -210,7 +210,7 @@ async function onGenerate() {
     </div>
 
     <button
-      class="publish-submit mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--shade-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all active:scale-[0.98] hover:bg-[var(--shade-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+      class="publish-submit mt-6 mx-auto flex w-full max-w-2xl items-center justify-center gap-2 rounded-2xl bg-[var(--shade-accent)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all active:scale-[0.98] hover:bg-[var(--shade-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
       :disabled="!canGenerate"
       @click="onGenerate"
     >
