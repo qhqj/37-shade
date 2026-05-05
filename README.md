@@ -1,5 +1,64 @@
-# Vue 3 + TypeScript + Vite
+# 37 Shade
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+37 Shade 是一个 Android 本地私密图册阅读器。你可以将图片打包成加密容器文件，设置访问码后在应用内阅读，防止图片被系统相册或文件管理器直接查看。
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+## 使用说明
+
+### 制作图册
+
+1. 打开应用，点击底部 **发布** 选项卡
+2. 填写图册名称
+3. 点击 **选择图片**，从文件管理器选取需要打包的图片
+4. 设置一个 **访问码**（用于打开图册，请自行保管）
+5. 点击 **保存图册**，生成 `.nekos` 容器文件
+
+### 打开图册
+
+1. 点击底部 **首页** 选项卡，点击 **打开图册**
+2. 选择之前生成的 `.nekos` 文件
+3. 输入访问码
+4. 进入阅读器
+
+### 阅读器操作
+
+| 操作 | 效果 |
+|---|---|
+| 点击页面左侧区域 | 上一页 |
+| 点击页面右侧区域 | 下一页 |
+| 点击页面中间区域 | 显示/隐藏工具栏 |
+| 纵向连续滚动 | 滚动浏览全部页面 |
+| 点击图片 | 进入全屏模式 |
+| 全屏模式下点击 | 退出全屏 |
+
+### 文件分享
+
+在图册详情页点击 **分享图册**，可以将 `.nekos` 文件分享给其他安装了 37 Shade 的设备。
+
+## 技术栈
+
+- Vue 3 + TypeScript + Vite
+- Capacitor Android
+- Tailwind CSS
+- Pinia 状态管理
+- SQLite 持久化存储
+
+## 构建
+
+```bash
+# 安装依赖
+npm install
+
+# 开发模式（浏览器预览）
+npm run dev
+
+# 构建并同步到 Android
+npm run build
+npx cap sync android
+npx cap open android
+```
+
+## 免责声明
+
+37 Shade 主要用于本地保存和阅读私密图册，不承诺提供保险箱级别的数据安全。请自行妥善保存访问码，因文件丢失或访问码遗忘造成的损失，项目作者不承担责任。
+
+详细内容见项目根目录 [DISCLAIMER.md](DISCLAIMER.md)。
